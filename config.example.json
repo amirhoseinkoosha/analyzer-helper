@@ -1,0 +1,57 @@
+{
+  "name": "Analyzer helper",
+  "sources": [
+    {
+      "id": "kaya",
+      "label": "Kaya Bot",
+      "username": "kaya_something_bot",
+      "enabled": true
+    }
+  ],
+  "output": {
+    "chat": "me",
+    "highScoreChannel": null,
+    "minScoreForHighChannel": 70,
+    "minScoreToNotify": 0
+  },
+  "scoring": {
+    "baseScore": 50,
+    "weights": {
+      "paymentVerified": 15,
+      "paymentUnverified": -15,
+      "goodBudget": 15,
+      "okBudget": 8,
+      "lowBudget": -10,
+      "budgetUnknown": -5,
+      "techFit": 8,
+      "riskKeywords": -30
+    },
+    "budget": {
+      "goodMin": 300,
+      "okMin": 150
+    },
+    "verdicts": {
+      "good": 70,
+      "bad": 40,
+      "goodLabel": "worth it",
+      "midLabel": "maybe",
+      "badLabel": "skip"
+    }
+  },
+  "skills": {
+    "detect": [
+      "react",
+      "next.js",
+      "node",
+      "express",
+      "tailwind",
+      "wordpress",
+      "figma",
+      "python",
+      "automation",
+      "telegram"
+    ],
+    "preferred": ["react", "next.js", "node", "tailwind", "wordpress", "figma"]
+  },
+  "riskKeywords": ["roblox", "adult", "dating scam", "crypto"]
+}

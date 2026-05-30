@@ -1,0 +1,37 @@
+{
+  "name": "analyzer-helper",
+  "version": "1.0.0",
+  "description": "Analyzer helper — monitor Telegram bots/channels, parse job posts, score and notify you",
+  "type": "module",
+  "main": "cli.js",
+  "bin": {
+    "analyzer-helper": "./cli.js"
+  },
+  "scripts": {
+    "init": "node cli.js init",
+    "login": "node cli.js login",
+    "start": "node cli.js start",
+    "export": "node cli.js export",
+    "stats": "node cli.js stats",
+    "config": "node cli.js config",
+    "help": "node cli.js help"
+  },
+  "keywords": [
+    "telegram",
+    "analyzer",
+    "freelance",
+    "job-scraper",
+    "gramjs",
+    "bot"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "input": "^1.0.1",
+    "telegram": "^2.26.22"
+  }
+}
