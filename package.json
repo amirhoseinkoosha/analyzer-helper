@@ -1,7 +1,7 @@
 {
   "name": "analyzer-helper",
   "version": "1.0.0",
-  "description": "Analyzer helper — monitor Telegram bots/channels, parse job posts, score and notify you",
+  "description": "Analyzer helper — مانیتور bot/channel تلگرام، parse و score پروژه‌ها",
   "type": "module",
   "main": "cli.js",
   "bin": {
@@ -20,12 +20,16 @@
     "telegram",
     "analyzer",
     "freelance",
-    "job-scraper",
     "gramjs",
-    "bot"
+    "job-scraper"
   ],
-  "author": "",
+  "author": "amirhoseinkoosha (https://github.com/amirhoseinkoosha)",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amirhoseinkoosha/analyzer-helper.git"
+  },
+  "homepage": "https://github.com/amirhoseinkoosha/analyzer-helper",
   "engines": {
     "node": ">=18"
   },

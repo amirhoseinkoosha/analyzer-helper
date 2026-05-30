@@ -1,65 +1,62 @@
+import { clamp } from "./utils.js";
+
+// امتیازدهی پروژه بر اساس config — خروجی: score 0-100 + verdict + دلایل
+
+function addWeight(score, reasons, weight, reason) {
+  if (!weight) return score;
+  reasons.push(reason);
+  return score + weight;
+}
+
 export function scoreProject(parsed, config = {}) {
-  const scoring = config.scoring || {};
+  const { scoring = {}, skills = {}, riskKeywords = [] } = config;
   const weights = scoring.weights || {};
-  const budgetRules = scoring.budget || {};
-  const verdictRules = scoring.verdicts || {};
-  const preferredSkills = config.skills?.preferred || [];
-  const riskKeywords = config.riskKeywords || [];
+  const budget = scoring.budget || {};
+  const verdicts = scoring.verdicts || {};
+  const preferred = (skills.preferred || []).map((s) => s.toLowerCase());
 
   let score = scoring.baseScore ?? 50;
   const reasons = [];
 
+  // پرداخت
   if (parsed.verified === true) {
-    score += weights.paymentVerified ?? 15;
-    reasons.push("payment verified");
-  }
-  if (parsed.verified === false) {
-    score += weights.paymentUnverified ?? -15;
-    reasons.push("payment unverified");
+    score = addWeight(score, reasons, weights.paymentVerified ?? 15, "payment verified");
+  } else if (parsed.verified === false) {
+    score = addWeight(score, reasons, weights.paymentUnverified ?? -15, "payment unverified");
   }
 
+  // بودجه
   if (parsed.budget?.min) {
     const b = parsed.budget.min;
-    const goodMin = budgetRules.goodMin ?? 300;
-    const okMin = budgetRules.okMin ?? 150;
-
-    if (b >= goodMin) {
-      score += weights.goodBudget ?? 15;
-      reasons.push("good budget");
-    } else if (b >= okMin) {
-      score += weights.okBudget ?? 8;
-      reasons.push("ok budget");
+    if (b >= (budget.goodMin ?? 300)) {
+      score = addWeight(score, reasons, weights.goodBudget ?? 15, "good budget");
+    } else if (b >= (budget.okMin ?? 150)) {
+      score = addWeight(score, reasons, weights.okBudget ?? 8, "ok budget");
     } else {
-      score += weights.lowBudget ?? -10;
-      reasons.push("low budget");
+      score = addWeight(score, reasons, weights.lowBudget ?? -10, "low budget");
     }
   } else {
-    score += weights.budgetUnknown ?? -5;
-    reasons.push("budget unknown");
+    score = addWeight(score, reasons, weights.budgetUnknown ?? -5, "budget unknown");
   }
 
-  const hit = (parsed.skills || []).some((s) =>
-    preferredSkills.map((p) => p.toLowerCase()).includes(s.toLowerCase()),
-  );
-  if (hit) {
-    score += weights.techFit ?? 8;
-    reasons.push("tech fit");
+  // تطابق skill
+  const hasFit = (parsed.skills || []).some((s) => preferred.includes(s.toLowerCase()));
+  if (hasFit) {
+    score = addWeight(score, reasons, weights.techFit ?? 8, "tech fit");
   }
 
+  // کلمات پرریسک
   const text = (parsed.raw || "").toLowerCase();
   if (riskKeywords.some((w) => text.includes(w.toLowerCase()))) {
-    score += weights.riskKeywords ?? -30;
-    reasons.push("risk keywords");
+    score = addWeight(score, reasons, weights.riskKeywords ?? -30, "risk keywords");
   }
 
-  score = Math.max(0, Math.min(100, score));
+  score = clamp(score, 0, 100);
 
-  const goodThreshold = verdictRules.good ?? 70;
-  const badThreshold = verdictRules.bad ?? 40;
-
-  let verdict = verdictRules.midLabel || "maybe";
-  if (score >= goodThreshold) verdict = verdictRules.goodLabel || "worth it";
-  else if (score < badThreshold) verdict = verdictRules.badLabel || "skip";
+  // verdict نهایی
+  let verdict = verdicts.midLabel || "maybe";
+  if (score >= (verdicts.good ?? 70)) verdict = verdicts.goodLabel || "worth it";
+  else if (score < (verdicts.bad ?? 40)) verdict = verdicts.badLabel || "skip";
 
   return { score, verdict, reasons };
 }

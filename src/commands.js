@@ -1,53 +1,36 @@
 import { formatConfigSummary, loadConfig } from "./config.js";
-import {
-  findProject,
-  getStats,
-  setProjectStatus,
-  projectKey,
-} from "./state.js";
-import { printStats } from "./export.js";
+import { getStats, projectKey, setProjectStatus } from "./state.js";
+import { parseCommand, parseProjectRef } from "./utils.js";
 
-function parseCommand(text) {
-  const trimmed = (text || "").trim();
-  if (!trimmed.startsWith("/")) return null;
+// دستورات تلگرامی — از Saved Messages یا output chat
 
-  const [cmd, ...rest] = trimmed.split(/\s+/);
-  return { cmd: cmd.toLowerCase(), args: rest };
-}
+export function handleOwnerCommand(text, { state, defaultSourceId }) {
+  const { cmd, args } = parseCommand(text) || {};
+  if (!cmd) return null;
 
-function parseProjectRef(arg, defaultSourceId) {
-  if (!arg) return null;
-  if (arg.includes(":")) {
-    const [sourceId, msgId] = arg.split(":");
-    return { sourceId, msgId: Number(msgId) };
-  }
-  return { sourceId: defaultSourceId, msgId: Number(arg) };
-}
-
-export async function handleOwnerCommand(text, { state, defaultSourceId }) {
-  const parsed = parseCommand(text);
-  if (!parsed) return null;
-
-  switch (parsed.cmd) {
-    case "/approve": {
-      const ref = parseProjectRef(parsed.args[0], defaultSourceId);
-      if (!ref?.msgId) return "Usage: /approve <msgId> or /approve <sourceId:msgId>";
-      const project = setProjectStatus(state, ref.sourceId, ref.msgId, "approved");
-      if (!project) return `Project not found: ${projectKey(ref.sourceId, ref.msgId)}`;
-      return `✅ Approved #${ref.msgId} (${ref.sourceId}) — ${project.parsed?.title || "untitled"}`;
-    }
-
+  switch (cmd) {
+    case "/approve":
     case "/reject": {
-      const ref = parseProjectRef(parsed.args[0], defaultSourceId);
-      if (!ref?.msgId) return "Usage: /reject <msgId> or /reject <sourceId:msgId>";
-      const project = setProjectStatus(state, ref.sourceId, ref.msgId, "rejected");
+      const status = cmd === "/approve" ? "approved" : "rejected";
+      const ref = parseProjectRef(args[0], defaultSourceId);
+
+      if (!ref?.msgId) {
+        return `Usage: ${cmd} <msgId> or ${cmd} <sourceId:msgId>`;
+      }
+
+      const project = setProjectStatus(state, ref.sourceId, ref.msgId, status);
       if (!project) return `Project not found: ${projectKey(ref.sourceId, ref.msgId)}`;
+
+      if (status === "approved") {
+        return `✅ Approved #${ref.msgId} (${ref.sourceId}) — ${project.parsed?.title || "untitled"}`;
+      }
       return `❌ Rejected #${ref.msgId} (${ref.sourceId})`;
     }
 
     case "/pending": {
-      const pending = (state.projects || []).filter((p) => p.status === "pending");
+      const pending = state.projects.filter((p) => p.status === "pending");
       if (!pending.length) return "No pending projects.";
+
       const lines = pending.slice(-10).map(
         (p) => `• ${p.id} — ${p.scored?.score ?? "?"} — ${p.parsed?.title || "untitled"}`,
       );
@@ -66,10 +49,8 @@ export async function handleOwnerCommand(text, { state, defaultSourceId }) {
       ].join("\n");
     }
 
-    case "/config": {
-      const config = loadConfig();
-      return `⚙️ Config\n\n${formatConfigSummary(config)}`;
-    }
+    case "/config":
+      return `⚙️ Config\n\n${formatConfigSummary(loadConfig())}`;
 
     case "/help":
       return [
@@ -86,5 +67,3 @@ export async function handleOwnerCommand(text, { state, defaultSourceId }) {
       return null;
   }
 }
-
-export { printStats, findProject };

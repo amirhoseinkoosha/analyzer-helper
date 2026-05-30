@@ -3,6 +3,7 @@ import path from "path";
 
 export const STATE_PATH = path.resolve("state.json");
 
+/** خواندن state از فایل — اگه نبود، خالی برمی‌گردونه */
 export function loadState() {
   try {
     const raw = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
@@ -24,25 +25,25 @@ export function projectKey(sourceId, msgId) {
 }
 
 export function findProject(state, sourceId, msgId) {
-  const id = projectKey(sourceId, msgId);
-  return state.projects.find((p) => p.id === id);
+  return state.projects.find((p) => p.id === projectKey(sourceId, msgId));
 }
 
 export function upsertProject(state, project) {
   const idx = state.projects.findIndex((p) => p.id === project.id);
   if (idx >= 0) state.projects[idx] = { ...state.projects[idx], ...project };
   else state.projects.push(project);
-  return project;
 }
 
 export function setProjectStatus(state, sourceId, msgId, status) {
   const project = findProject(state, sourceId, msgId);
   if (!project) return null;
+
   project.status = status;
   project.updatedAt = new Date().toISOString();
   return project;
 }
 
+/** آمار کلی پروژه‌ها */
 export function getStats(state) {
   const projects = state.projects || [];
   const byStatus = { pending: 0, approved: 0, rejected: 0 };
@@ -62,4 +63,17 @@ export function getStats(state) {
     byStatus,
     avgScore: scoredCount ? Math.round(totalScore / scoredCount) : 0,
   };
+}
+
+/** متن آماده برای /stats و CLI */
+export function formatStats(state) {
+  const stats = getStats(state);
+  return [
+    "📊 Analyzer helper — Stats",
+    `Total: ${stats.total}`,
+    `Pending: ${stats.byStatus.pending || 0}`,
+    `Approved: ${stats.byStatus.approved || 0}`,
+    `Rejected: ${stats.byStatus.rejected || 0}`,
+    `Avg score: ${stats.avgScore}`,
+  ].join("\n");
 }

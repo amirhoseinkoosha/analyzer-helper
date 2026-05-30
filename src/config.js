@@ -2,8 +2,8 @@ import fs from "fs";
 import path from "path";
 
 export const CONFIG_PATH = path.resolve("config.json");
-export const DEFAULT_CONFIG_PATH = path.resolve("config.example.json");
 
+/** تنظیمات پیش‌فرض — اگر توی config.json چیزی نباشه از این پر می‌شه */
 export const DEFAULT_CONFIG = {
   name: "Analyzer helper",
   sources: [
@@ -32,10 +32,7 @@ export const DEFAULT_CONFIG = {
       techFit: 8,
       riskKeywords: -30,
     },
-    budget: {
-      goodMin: 300,
-      okMin: 150,
-    },
+    budget: { goodMin: 300, okMin: 150 },
     verdicts: {
       good: 70,
       bad: 40,
@@ -46,49 +43,34 @@ export const DEFAULT_CONFIG = {
   },
   skills: {
     detect: [
-      "react",
-      "next.js",
-      "node",
-      "express",
-      "tailwind",
-      "wordpress",
-      "figma",
-      "framer motion",
-      "shopify",
-      "woocommerce",
-      "seo",
-      "wcag",
-      "scorm",
-      "hubspot",
-      "mailchimp",
-      "python",
-      "scraping",
-      "automation",
-      "telegram",
-      "gramjs",
+      "react", "next.js", "node", "express", "tailwind", "wordpress", "figma",
+      "framer motion", "shopify", "woocommerce", "seo", "python", "automation", "telegram",
     ],
     preferred: ["react", "next.js", "node", "tailwind", "wordpress", "figma"],
   },
   riskKeywords: ["roblox", "adult", "dating scam", "crypto"],
 };
 
-function deepMerge(base, override) {
-  if (!override || typeof override !== "object") return base;
-  const out = Array.isArray(base) ? [...base] : { ...base };
-  for (const [key, value] of Object.entries(override)) {
-    if (
-      value &&
-      typeof value === "object" &&
-      !Array.isArray(value) &&
-      typeof base[key] === "object" &&
-      base[key] &&
-      !Array.isArray(base[key])
-    ) {
-      out[key] = deepMerge(base[key], value);
-    } else if (value !== undefined) {
-      out[key] = value;
-    }
+/** merge ساده — فقط یک سطح تو در تو */
+function mergeConfig(base, override) {
+  const out = { ...base, ...override };
+
+  for (const key of ["output", "scoring", "skills"]) {
+    if (override?.[key]) out[key] = { ...base[key], ...override[key] };
   }
+
+  if (override?.scoring?.weights) {
+    out.scoring.weights = { ...base.scoring.weights, ...override.scoring.weights };
+  }
+  if (override?.scoring?.budget) {
+    out.scoring.budget = { ...base.scoring.budget, ...override.scoring.budget };
+  }
+  if (override?.scoring?.verdicts) {
+    out.scoring.verdicts = { ...base.scoring.verdicts, ...override.scoring.verdicts };
+  }
+
+  if (override?.sources) out.sources = override.sources;
+
   return out;
 }
 
@@ -98,13 +80,11 @@ export function configExists() {
 
 export function loadConfig() {
   if (!configExists()) {
-    throw new Error(
-      "config.json not found. Run: npm run init (or: node cli.js init)",
-    );
+    throw new Error("config.json نیست — npm run init بزن");
   }
 
   const raw = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-  return deepMerge(DEFAULT_CONFIG, raw);
+  return mergeConfig(DEFAULT_CONFIG, raw);
 }
 
 export function saveConfig(config) {
@@ -114,31 +94,31 @@ export function saveConfig(config) {
 export function validateConfig(config) {
   const errors = [];
 
-  if (!config.sources?.length) {
-    errors.push("At least one source is required in config.sources");
-  }
+  if (!config.sources?.length) errors.push("حداقل یک source لازمه");
 
   for (const source of config.sources || []) {
     if (!source.username?.trim()) {
-      errors.push(`Source "${source.id || "?"}" is missing username`);
+      errors.push(`source «${source.id || "?"}» username نداره`);
     }
   }
 
   if (!config.output?.chat?.trim()) {
-    errors.push("output.chat is required (use 'me' for Saved Messages)");
+    errors.push("output.chat لازمه (me = Saved Messages)");
   }
 
   return errors;
 }
 
+/** خلاصه config برای نمایش در /config و CLI */
 export function formatConfigSummary(config) {
   const enabled = (config.sources || []).filter((s) => s.enabled !== false);
+
   return [
     `Name: ${config.name}`,
     `Sources: ${enabled.map((s) => `${s.label} (@${s.username})`).join(", ") || "none"}`,
     `Output: ${config.output.chat}`,
     config.output.highScoreChannel
-      ? `High-score channel: ${config.output.highScoreChannel} (>= ${config.output.minScoreForHighChannel})`
+      ? `High-score: ${config.output.highScoreChannel} (>= ${config.output.minScoreForHighChannel})`
       : null,
     `Min score to notify: ${config.output.minScoreToNotify}`,
     `Preferred skills: ${(config.skills?.preferred || []).join(", ")}`,

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// نقطه ورود CLI
+
 import { runInit } from "./src/init.js";
 import { runLogin } from "./src/login.js";
 import { runBot } from "./src/bot.js";
@@ -7,20 +9,20 @@ import { formatConfigSummary, loadConfig, configExists } from "./src/config.js";
 
 const [, , command, ...args] = process.argv;
 
-function printHelp() {
+function help() {
   console.log(`
-Analyzer helper — Telegram message analyzer
+Analyzer helper — تحلیلگر پیام تلگرام
 
 Usage:
-  analyzer-helper init [--force]     Interactive setup wizard
-  analyzer-helper login              Telegram login (get session string)
-  analyzer-helper start              Start listening & analyzing
-  analyzer-helper export [json|csv]  Export analyzed projects
-  analyzer-helper stats              Show project statistics
-  analyzer-helper config             Show current configuration
-  analyzer-helper help               Show this help
+  analyzer-helper init [--force]     راه‌اندازی اولیه
+  analyzer-helper login              لاگین تلگرام
+  analyzer-helper start              شروع analyzer
+  analyzer-helper export [json|csv]  export پروژه‌ها
+  analyzer-helper stats              آمار
+  analyzer-helper config             نمایش config
+  analyzer-helper help               راهنما
 
-npm scripts:
+npm:
   npm run init | login | start | export | stats
 `);
 }
@@ -42,9 +44,8 @@ async function main() {
 
       case "export": {
         const format = args[0] === "csv" ? "csv" : "json";
-        const outFlag = args.indexOf("--out");
-        const outPath = outFlag >= 0 ? args[outFlag + 1] : undefined;
-        exportProjects({ format, outPath });
+        const outIdx = args.indexOf("--out");
+        exportProjects({ format, outPath: outIdx >= 0 ? args[outIdx + 1] : undefined });
         break;
       }
 
@@ -53,10 +54,7 @@ async function main() {
         break;
 
       case "config":
-        if (!configExists()) {
-          console.error("No config.json — run: npm run init");
-          process.exit(1);
-        }
+        if (!configExists()) throw new Error("config.json نیست — npm run init");
         console.log("\n" + formatConfigSummary(loadConfig()) + "\n");
         break;
 
@@ -64,12 +62,12 @@ async function main() {
       case "--help":
       case "-h":
       case undefined:
-        printHelp();
+        help();
         break;
 
       default:
-        console.error(`Unknown command: ${command}`);
-        printHelp();
+        console.error(`دستور ناشناخته: ${command}`);
+        help();
         process.exit(1);
     }
   } catch (err) {

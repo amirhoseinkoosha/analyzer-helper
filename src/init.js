@@ -7,58 +7,41 @@ import {
   validateConfig,
   formatConfigSummary,
 } from "./config.js";
+import { parseList, slugify, cleanUsername } from "./utils.js";
 
-function slugify(text) {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 32);
-}
-
-function parseList(value, fallback = []) {
-  const items = String(value || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return items.length ? items : fallback;
-}
+// ویزارد setup اولیه — سوالات از کاربر و ساخت config.json
 
 export async function runInit({ force = false } = {}) {
-  console.log("\n🛠️  Analyzer helper — Setup Wizard\n");
+  console.log("\n🛠️  Analyzer helper — راه‌اندازی اولیه\n");
 
   if (configExists() && !force) {
-    const overwrite = await input.confirm(
-      "config.json already exists. Overwrite?",
-      { default: false },
-    );
+    const overwrite = await input.confirm("config.json وجود داره. بازنویسی بشه?", {
+      default: false,
+    });
     if (!overwrite) {
-      console.log("Setup cancelled.");
+      console.log("لغو شد.");
       return;
     }
   }
 
   const name =
-    (await input.text("Project display name", { default: "Analyzer helper" })) ||
+    (await input.text("نام پروژه", { default: "Analyzer helper" })) ||
     "Analyzer helper";
 
-  console.log("\n📡 Sources — Telegram usernames to monitor");
-  console.log("   Examples: kaya_bot, @some_channel, my_jobs_group\n");
+  console.log("\n📡 منابع — bot/channel/group برای مانیتور");
+  console.log("   مثال: kaya_bot, @channel, jobs_group\n");
 
-  const sourceInput = await input.text(
-    "Source usernames (comma-separated)",
-    { default: "kaya_something_bot" },
+  const usernames = parseList(
+    await input.text("یوزرنیم‌ها (با کاما جدا کن)", { default: "kaya_something_bot" }),
+    ["kaya_something_bot"],
   );
 
-  const usernames = parseList(sourceInput, ["kaya_something_bot"]);
   const sources = [];
-
   for (let i = 0; i < usernames.length; i++) {
-    const username = usernames[i].replace(/^@/, "");
+    const username = cleanUsername(usernames[i]);
     const defaultLabel = username.replace(/_/g, " ");
-    const label = await input.text(`Label for @${username}`, {
-      default: defaultLabel,
-    });
+    const label = await input.text(`برچسب @${username}`, { default: defaultLabel });
+
     sources.push({
       id: slugify(label) || `source-${i + 1}`,
       label: label || defaultLabel,
@@ -67,40 +50,36 @@ export async function runInit({ force = false } = {}) {
     });
   }
 
-  console.log("\n📤 Output — where analysis reports are sent\n");
-  const outputChat = await input.text("Output chat", {
-    default: "me",
-  });
-
-  const useHighScoreChannel = await input.confirm(
-    "Send high-score projects to a separate channel/group?",
-    { default: false },
-  );
+  console.log("\n📤 خروجی — گزارش‌ها کجا برن\n");
+  const outputChat = await input.text("چت خروجی (me = Saved Messages)", { default: "me" });
 
   let highScoreChannel = null;
   let minScoreForHighChannel = 70;
-  if (useHighScoreChannel) {
-    highScoreChannel = await input.text("High-score channel (@username or id)");
-    const minHigh = await input.text("Minimum score for high channel", {
-      default: "70",
-    });
-    minScoreForHighChannel = Number(minHigh) || 70;
+
+  if (
+    await input.confirm("پروژه‌های high-score جداگانه به کانال دیگه برن?", {
+      default: false,
+    })
+  ) {
+    highScoreChannel = await input.text("کانال high-score (@username)");
+    minScoreForHighChannel = Number(
+      await input.text("حداقل score برای کانال high-score", { default: "70" }),
+    ) || 70;
   }
 
-  const minNotify = await input.text("Minimum score to notify (0 = all)", {
-    default: "0",
-  });
+  const minScoreToNotify =
+    Number(await input.text("حداقل score برای نوتیف (0 = همه)", { default: "0" })) || 0;
 
-  console.log("\n🎯 Skills — customize what you care about\n");
+  console.log("\n🎯 Skills\n");
   const preferredSkills = parseList(
-    await input.text("Preferred skills (comma-separated)", {
+    await input.text("skillهای مورد علاقه", {
       default: DEFAULT_CONFIG.skills.preferred.join(", "),
     }),
     DEFAULT_CONFIG.skills.preferred,
   );
 
   const detectSkills = parseList(
-    await input.text("Skills to detect in messages (comma-separated)", {
+    await input.text("skillهای detect در متن", {
       default: DEFAULT_CONFIG.skills.detect.join(", "),
     }),
     DEFAULT_CONFIG.skills.detect,
@@ -115,26 +94,23 @@ export async function runInit({ force = false } = {}) {
       chat: outputChat.trim() || "me",
       highScoreChannel: highScoreChannel?.trim() || null,
       minScoreForHighChannel,
-      minScoreToNotify: Number(minNotify) || 0,
+      minScoreToNotify,
     },
-    skills: {
-      detect: detectSkills,
-      preferred: preferredSkills,
-    },
+    skills: { detect: detectSkills, preferred: preferredSkills },
   };
 
   const errors = validateConfig(config);
   if (errors.length) {
-    console.error("\n❌ Config validation failed:");
+    console.error("\n❌ خطا در config:");
     errors.forEach((e) => console.error(`  - ${e}`));
     process.exit(1);
   }
 
   saveConfig(config);
-  console.log(`\n✅ Saved ${CONFIG_PATH}\n`);
+  console.log(`\n✅ ذخیره شد: ${CONFIG_PATH}\n`);
   console.log(formatConfigSummary(config));
-  console.log("\nNext steps:");
-  console.log("  1. Copy .env.example → .env and add Telegram API credentials");
+  console.log("\nمراحل بعد:");
+  console.log("  1. .env.example → .env و پر کردن API تلگرام");
   console.log("  2. npm run login");
   console.log("  3. npm start\n");
 }

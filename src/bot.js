@@ -1,159 +1,141 @@
-import "dotenv/config";
-import { TelegramClient } from "telegram";
-import { StringSession } from "telegram/sessions/index.js";
 import { NewMessage } from "telegram/events/index.js";
 import { loadConfig, validateConfig } from "./config.js";
 import { parseMessage } from "./parser.js";
 import { scoreProject } from "./scorer.js";
 import { formatAnalysis } from "./format.js";
-import {
-  loadState,
-  saveState,
-  upsertProject,
-  projectKey,
-} from "./state.js";
+import { loadState, saveState, upsertProject, projectKey } from "./state.js";
 import { handleOwnerCommand } from "./commands.js";
+import { requireEnv, createClient, resolveEntity, sendTo } from "./telegram.js";
+import { cleanUsername } from "./utils.js";
 
-function requireEnv() {
-  const apiId = Number(process.env.TG_API_ID);
-  const apiHash = process.env.TG_API_HASH;
-  const session = process.env.TG_STRING_SESSION;
+// هسته اصلی — گوش دادن به پیام‌ها، تحلیل و ارسال گزارش
 
-  if (!apiId || !apiHash) {
-    throw new Error("Missing TG_API_ID / TG_API_HASH in .env");
+/** sync اولیه: از پیام‌های قدیمی اسپم نکنه */
+async function syncSource(client, source, state) {
+  const entity = await client.getEntity(cleanUsername(source.username));
+  const chatId = String(entity.id);
+
+  if (!state.lastMessageIdByChat[chatId]) {
+    const msgs = await client.getMessages(entity, { limit: 5 });
+    const maxId = Math.max(0, ...msgs.map((m) => m.id || 0));
+    state.lastMessageIdByChat[chatId] = maxId;
+    console.log(`ℹ️  sync @${source.username} — lastId=${maxId}`);
   }
-  if (!session) {
-    throw new Error("Missing TG_STRING_SESSION — run: npm run login");
-  }
 
-  return { apiId, apiHash, session };
+  return { ...source, entity, chatId };
 }
 
-async function resolveEntity(client, ref) {
-  if (!ref || ref === "me") return "me";
-  return client.getEntity(ref.replace(/^@/, ""));
-}
+/** پردازش یک پیام جدید از source */
+async function analyzeMessage({ client, msg, source, config, state, outputEntity, highScoreEntity }) {
+  const chatId = String(msg.chatId);
+  const text = msg.message || "";
 
-async function bootstrapSources(client, sources, state) {
-  const enabled = sources.filter((s) => s.enabled !== false);
-  const resolved = [];
+  const last = state.lastMessageIdByChat[chatId] || 0;
+  if (msg.id <= last) return;
 
-  for (const source of enabled) {
-    const entity = await client.getEntity(source.username.replace(/^@/, ""));
-    const chatId = String(entity.id);
-    resolved.push({ ...source, entity, chatId });
+  state.lastMessageIdByChat[chatId] = msg.id;
 
-    if (!state.lastMessageIdByChat[chatId]) {
-      const msgs = await client.getMessages(entity, { limit: 5 });
-      const maxId = Math.max(0, ...msgs.map((m) => m.id || 0));
-      state.lastMessageIdByChat[chatId] = maxId;
-      console.log(`ℹ️  Initial sync @${source.username} — lastMessageId=${maxId}`);
-    }
-  }
+  const parsed = parseMessage(text, { skillKeywords: config.skills?.detect || [] });
+  const scored = scoreProject(parsed, config);
+  const report = formatAnalysis(parsed, scored, {
+    msgId: msg.id,
+    sourceId: source.id,
+    sourceLabel: source.label,
+  }, config);
+
+  upsertProject(state, {
+    id: projectKey(source.id, msg.id),
+    sourceId: source.id,
+    sourceLabel: source.label,
+    msgId: msg.id,
+    chatId,
+    parsed,
+    scored,
+    status: "pending",
+    receivedAt: new Date().toISOString(),
+  });
 
   saveState(state);
-  return resolved;
+
+  const minNotify = config.output.minScoreToNotify ?? 0;
+  if (scored.score < minNotify) {
+    console.log(`⏭️  #${msg.id} score=${scored.score} (< ${minNotify})`);
+    return;
+  }
+
+  await sendTo(client, outputEntity, report);
+
+  const minHigh = config.output.minScoreForHighChannel ?? 70;
+  if (highScoreEntity && scored.score >= minHigh) {
+    await sendTo(client, highScoreEntity, `🔥 High score (${scored.score})\n\n${report}`);
+  }
+
+  console.log(`✅ ${source.id} #${msg.id} — score ${scored.score}`);
 }
 
 export async function runBot() {
   const config = loadConfig();
   const errors = validateConfig(config);
   if (errors.length) {
-    throw new Error(`Invalid config:\n${errors.map((e) => `- ${e}`).join("\n")}`);
+    throw new Error(errors.map((e) => `- ${e}`).join("\n"));
   }
 
-  const { apiId, apiHash, session } = requireEnv();
-  const client = new TelegramClient(new StringSession(session), apiId, apiHash, {
-    connectionRetries: 5,
-  });
-
+  const env = requireEnv();
+  const client = createClient(env);
   await client.connect();
-  console.log("✅ Client connected");
+  console.log("✅ متصل شد");
 
   const state = loadState();
-  const sources = await bootstrapSources(client, config.sources, state);
-  const chatIdToSource = new Map(sources.map((s) => [s.chatId, s]));
-  const defaultSourceId = sources[0]?.id;
+  const sources = [];
 
-  const outputEntity = await resolveEntity(client, config.output.chat);
-  let highScoreEntity = null;
-  if (config.output.highScoreChannel) {
-    highScoreEntity = await resolveEntity(client, config.output.highScoreChannel);
+  for (const source of config.sources.filter((s) => s.enabled !== false)) {
+    sources.push(await syncSource(client, source, state));
   }
+  saveState(state);
+
+  const sourceByChatId = new Map(sources.map((s) => [s.chatId, s]));
+  const outputEntity = await resolveEntity(client, config.output.chat);
+  const highScoreEntity = config.output.highScoreChannel
+    ? await resolveEntity(client, config.output.highScoreChannel)
+    : null;
 
   const me = await client.getMe();
+  const defaultSourceId = sources[0]?.id;
 
   client.addEventHandler(async (event) => {
     const msg = event.message;
     if (!msg) return;
 
-    const chatId = String(msg.chatId);
     const text = msg.message || "";
 
+    // دستورات owner (مثلاً /approve)
     if (text.startsWith("/")) {
-      const isFromMe = msg.out || String(msg.senderId) === String(me.id);
-      if (isFromMe) {
-        const reply = await handleOwnerCommand(text, { state, defaultSourceId });
-        if (reply) {
-          await client.sendMessage(outputEntity, { message: reply });
-          saveState(state);
-        }
+      const isMine = msg.out || String(msg.senderId) === String(me.id);
+      if (!isMine) return;
+
+      const reply = handleOwnerCommand(text, { state, defaultSourceId });
+      if (reply) {
+        await sendTo(client, outputEntity, reply);
+        saveState(state);
       }
       return;
     }
 
-    const source = chatIdToSource.get(chatId);
+    // پیام از source
+    const source = sourceByChatId.get(String(msg.chatId));
     if (!source) return;
 
-    const last = state.lastMessageIdByChat[chatId] || 0;
-    if (msg.id <= last) return;
-
-    state.lastMessageIdByChat[chatId] = msg.id;
-    saveState(state);
-
-    const parsed = parseMessage(text, {
-      skillKeywords: config.skills?.detect || [],
+    await analyzeMessage({
+      client,
+      msg,
+      source,
+      config,
+      state,
+      outputEntity,
+      highScoreEntity,
     });
-    const scored = scoreProject(parsed, config);
-    const report = formatAnalysis(parsed, scored, {
-      msgId: msg.id,
-      sourceId: source.id,
-      sourceLabel: source.label,
-    }, config);
-
-    const project = {
-      id: projectKey(source.id, msg.id),
-      sourceId: source.id,
-      sourceLabel: source.label,
-      msgId: msg.id,
-      chatId,
-      parsed,
-      scored,
-      status: "pending",
-      receivedAt: new Date().toISOString(),
-    };
-    upsertProject(state, project);
-    saveState(state);
-
-    const minNotify = config.output.minScoreToNotify ?? 0;
-    if (scored.score < minNotify) {
-      console.log(`Skipped notify #${msg.id} score=${scored.score} (< ${minNotify})`);
-      return;
-    }
-
-    await client.sendMessage(outputEntity, { message: report });
-
-    const minHigh = config.output.minScoreForHighChannel ?? 70;
-    if (highScoreEntity && scored.score >= minHigh) {
-      await client.sendMessage(highScoreEntity, {
-        message: `🔥 High score (${scored.score})\n\n${report}`,
-      });
-    }
-
-    console.log(`Analyzed ${source.id} #${msg.id} — score ${scored.score}`);
   }, new NewMessage({}));
 
-  const labels = sources.map((s) => `@${s.username}`).join(", ");
-  console.log(`👂 Listening: ${labels}`);
-  console.log(`📤 Output → ${config.output.chat}`);
+  console.log(`👂 در حال گوش دادن: ${sources.map((s) => `@${s.username}`).join(", ")}`);
+  console.log(`📤 خروجی → ${config.output.chat}`);
 }
