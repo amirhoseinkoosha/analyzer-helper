@@ -1,6 +1,6 @@
 import "dotenv/config";
 import input from "input";
-import { requireEnv, createClient } from "./telegram.js";
+import { requireEnv, createClient } from "./services/telegram.js";
 
 // Telegram login and get session string
 

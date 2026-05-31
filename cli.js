@@ -5,7 +5,7 @@ import { runInit } from "./src/init.js";
 import { runLogin } from "./src/login.js";
 import { runBot } from "./src/bot.js";
 import { exportProjects, printStats } from "./src/export.js";
-import { formatConfigSummary, loadConfig, configExists } from "./src/config.js";
+import { formatConfigSummary, loadConfig, configExists } from "./src/config/config.js";
 
 const [, , command, ...args] = process.argv;
 

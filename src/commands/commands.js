@@ -1,8 +1,8 @@
-import { formatConfigSummary, loadConfig } from "./config.js";
-import { getStats, projectKey, setProjectStatus } from "./state.js";
-import { parseCommand, parseProjectRef } from "./utils.js";
+import { formatConfigSummary, loadConfig } from "../config/config.js";
+import { getStats, projectKey, setProjectStatus } from "../config/state.js";
+import { parseCommand, parseProjectRef } from "../utils/utils.js";
 
-// دستورات تلگرامی — از Saved Messages یا output chat
+// Telegram commands — from Saved Messages or output chat
 
 export function handleOwnerCommand(text, { state, defaultSourceId }) {
   const { cmd, args } = parseCommand(text) || {};

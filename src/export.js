@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { loadState, formatStats } from "./state.js";
-import { escapeCsv } from "./utils.js";
+import { loadState, formatStats } from "./config/state.js";
+import { escapeCsv } from "./utils/utils.js";
 
 // Export projects to JSON or CSV
 

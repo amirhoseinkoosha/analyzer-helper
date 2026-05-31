@@ -1,4 +1,4 @@
-import { clamp } from "./utils.js";
+import { clamp } from "../utils/utils.js";
 
 // Score project based on config — output: score 0-100 + verdict + reasons
 

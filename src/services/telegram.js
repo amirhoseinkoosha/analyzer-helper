@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { TelegramClient } from "telegram";
 import { StringSession } from "telegram/sessions/index.js";
-import { cleanUsername } from "./utils.js";
+import { cleanUsername } from "../utils/utils.js";
 
 /** Read Telegram credentials from .env */
 export function requireEnv() {

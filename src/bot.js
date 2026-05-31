@@ -1,12 +1,12 @@
 import { NewMessage } from "telegram/events/index.js";
-import { loadConfig, validateConfig } from "./config.js";
-import { parseMessage } from "./parser.js";
-import { scoreProject } from "./scorer.js";
-import { formatAnalysis } from "./format.js";
-import { loadState, saveState, upsertProject, projectKey } from "./state.js";
-import { handleOwnerCommand } from "./commands.js";
-import { requireEnv, createClient, resolveEntity, sendTo } from "./telegram.js";
-import { cleanUsername } from "./utils.js";
+import { loadConfig, validateConfig } from "./config/config.js";
+import { parseMessage } from "./core/parser.js";
+import { scoreProject } from "./core/scorer.js";
+import { formatAnalysis } from "./core/format.js";
+import { loadState, saveState, upsertProject, projectKey } from "./config/state.js";
+import { handleOwnerCommand } from "./commands/commands.js";
+import { requireEnv, createClient, resolveEntity, sendTo } from "./services/telegram.js";
+import { cleanUsername } from "./utils/utils.js";
 
 // Core — listen to messages, analyze, and send reports
 

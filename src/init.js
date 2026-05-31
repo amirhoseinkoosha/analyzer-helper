@@ -6,8 +6,8 @@ import {
   saveConfig,
   validateConfig,
   formatConfigSummary,
-} from "./config.js";
-import { parseList, slugify, cleanUsername } from "./utils.js";
+} from "./config/config.js";
+import { parseList, slugify, cleanUsername } from "./utils/utils.js";
 
 // Initial setup wizard — asks user questions and creates config.json
 
@@ -25,14 +25,16 @@ export async function runInit({ force = false } = {}) {
   }
 
   const name =
-    (await input.text("نام پروژه", { default: "Analyzer helper" })) ||
+    (await input.text("project name", { default: "Analyzer helper" })) ||
     "Analyzer helper";
 
   console.log("\n📡 Sources — bot/channel/group to monitor");
-  console.log("   مثال: kaya_bot, @channel, jobs_group\n");
+  console.log("   example: kaya_bot, @channel, jobs_group\n");
 
   const usernames = parseList(
-      await input.text("Usernames (comma-separated)", { default: "kaya_something_bot" }),
+    await input.text("Usernames (comma-separated)", {
+      default: "kaya_something_bot",
+    }),
     ["kaya_something_bot"],
   );
 
@@ -40,7 +42,9 @@ export async function runInit({ force = false } = {}) {
   for (let i = 0; i < usernames.length; i++) {
     const username = cleanUsername(usernames[i]);
     const defaultLabel = username.replace(/_/g, " ");
-    const label = await input.text(`Label for @${username}`, { default: defaultLabel });
+    const label = await input.text(`Label for @${username}`, {
+      default: defaultLabel,
+    });
 
     sources.push({
       id: slugify(label) || `source-${i + 1}`,
@@ -51,7 +55,9 @@ export async function runInit({ force = false } = {}) {
   }
 
   console.log("\n📤 Output — where reports go\n");
-  const outputChat = await input.text("Output chat (me = Saved Messages)", { default: "me" });
+  const outputChat = await input.text("Output chat (me = Saved Messages)", {
+    default: "me",
+  });
 
   let highScoreChannel = null;
   let minScoreForHighChannel = 70;
@@ -62,13 +68,18 @@ export async function runInit({ force = false } = {}) {
     })
   ) {
     highScoreChannel = await input.text("High-score channel (@username)");
-    minScoreForHighChannel = Number(
-        await input.text("Minimum score for high-score channel", { default: "70" }),
-    ) || 70;
+    minScoreForHighChannel =
+      Number(
+        await input.text("Minimum score for high-score channel", {
+          default: "70",
+        }),
+      ) || 70;
   }
 
   const minScoreToNotify =
-    Number(await input.text("Minimum score to notify (0 = all)", { default: "0" })) || 0;
+    Number(
+      await input.text("Minimum score to notify (0 = all)", { default: "0" }),
+    ) || 0;
 
   console.log("\n🎯 Skills\n");
   const preferredSkills = parseList(
@@ -107,7 +118,7 @@ export async function runInit({ force = false } = {}) {
   }
 
   saveConfig(config);
-  console.log(`\n✅ ذخیره شد: ${CONFIG_PATH}\n`);
+  console.log(`\n✅ saved: ${CONFIG_PATH}\n`);
   console.log(formatConfigSummary(config));
   console.log("\nNext steps:");
   console.log("  1. .env.example → .env و پر کردن API تلگرام");

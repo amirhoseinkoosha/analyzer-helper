@@ -90,18 +90,23 @@ analyzer-helper/
 ├── cli.js                 # CLI entry point
 ├── config.example.json
 ├── src/
-│   ├── bot.js             # Main listener
+│   ├── bot.js             # Main listener & message handler
 │   ├── init.js            # Setup wizard
 │   ├── login.js           # Telegram login
-│   ├── config.js          # Read config
-│   ├── state.js           # state.json
-│   ├── parser.js          # Parse messages
-│   ├── scorer.js          # Scoring
-│   ├── format.js          # Report format
-│   ├── commands.js        # /approve, /reject, ...
-│   ├── export.js          # Export
-│   ├── telegram.js        # Telegram helpers
-│   └── utils.js           # Helper functions
+│   ├── export.js          # Export projects
+│   ├── core/              # Core business logic
+│   │   ├── parser.js      # Parse message text
+│   │   ├── scorer.js      # Score projects
+│   │   └── format.js      # Format reports
+│   ├── services/          # External services
+│   │   └── telegram.js    # Telegram API wrapper
+│   ├── commands/          # Command handlers
+│   │   └── commands.js    # /approve, /reject, /stats, etc.
+│   ├── config/            # Configuration & state
+│   │   ├── config.js      # Config management
+│   │   └── state.js       # State persistence
+│   └── utils/             # Utilities
+│       └── utils.js       # Helper functions
 ```
 
 ## Publish to GitHub
