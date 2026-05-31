@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// نقطه ورود CLI
+// CLI entry point
 
 import { runInit } from "./src/init.js";
 import { runLogin } from "./src/login.js";
@@ -11,16 +11,16 @@ const [, , command, ...args] = process.argv;
 
 function help() {
   console.log(`
-Analyzer helper — تحلیلگر پیام تلگرام
+Analyzer helper — Telegram message analyzer
 
 Usage:
-  analyzer-helper init [--force]     راه‌اندازی اولیه
-  analyzer-helper login              لاگین تلگرام
-  analyzer-helper start              شروع analyzer
-  analyzer-helper export [json|csv]  export پروژه‌ها
-  analyzer-helper stats              آمار
-  analyzer-helper config             نمایش config
-  analyzer-helper help               راهنما
+  analyzer-helper init [--force]     Initial setup
+  analyzer-helper login              Telegram login
+  analyzer-helper start              Start analyzer
+  analyzer-helper export [json|csv]  Export projects
+  analyzer-helper stats              Statistics
+  analyzer-helper config             Show config
+  analyzer-helper help               Help
 
 npm:
   npm run init | login | start | export | stats
@@ -54,7 +54,7 @@ async function main() {
         break;
 
       case "config":
-        if (!configExists()) throw new Error("config.json نیست — npm run init");
+        if (!configExists()) throw new Error("config.json missing — run npm run init");
         console.log("\n" + formatConfigSummary(loadConfig()) + "\n");
         break;
 
@@ -66,7 +66,7 @@ async function main() {
         break;
 
       default:
-        console.error(`دستور ناشناخته: ${command}`);
+        console.error(`Unknown command: ${command}`);
         help();
         process.exit(1);
     }

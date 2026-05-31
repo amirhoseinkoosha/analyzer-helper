@@ -1,7 +1,7 @@
-// استخراج اطلاعات از متن پیام با regex (سبک و سریع)
+// Extract info from message text using regex (lightweight and fast)
 
 export function parseMessage(text = "", { skillKeywords = [] } = {}) {
-  const t = text.replace(/\u200f|\u200e/g, ""); // حذف کاراکتر RTL
+  const t = text.replace(/\u200f|\u200e/g, ""); // Remove RTL characters
   const out = {
     title: null,
     budget: null,
@@ -12,11 +12,11 @@ export function parseMessage(text = "", { skillKeywords = [] } = {}) {
     raw: text,
   };
 
-  // لینک
+  // Link
   const urlMatch = t.match(/https?:\/\/\S+/);
   if (urlMatch) out.url = urlMatch[0];
 
-  // بودجه — مثال: $100, Budget: $100-150
+  // Budget — examples: $100, Budget: $100-150
   const budgetMatch = t.match(
     /(budget[:\s]*)?([€$£])\s?(\d+(?:[.,]\d+)?)\s*(?:[-–to]+\s*([€$£])?\s?(\d+(?:[.,]\d+)?))?/i,
   );
@@ -33,15 +33,15 @@ export function parseMessage(text = "", { skillKeywords = [] } = {}) {
     };
   }
 
-  // وضعیت پرداخت
+  // Payment status
   if (/payment\s*verified|verified\s*payment/i.test(t)) out.verified = true;
   if (/payment\s*not\s*verified|unverified/i.test(t)) out.verified = false;
 
-  // عنوان = اولین خط غیرخالی
+  // Title = first non-empty line
   const firstLine = t.split("\n").map((s) => s.trim()).find(Boolean);
   if (firstLine) out.title = firstLine.slice(0, 120);
 
-  // skillهای پیدا شده در متن
+  // Skills found in text
   const lower = t.toLowerCase();
   out.skills = skillKeywords.filter((k) => lower.includes(k.toLowerCase()));
 

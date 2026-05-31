@@ -1,6 +1,6 @@
 # Analyzer helper
 
-> مانیتور bot/channel/group تلگرام → parse پیام → score → گزارش به خودت
+> Monitor Telegram bots/channels/groups → parse messages → score → report to yourself
 
 Monitor Telegram bots, channels, or groups. Parse job posts, score them, and get actionable reports.
 
@@ -8,38 +8,38 @@ Monitor Telegram bots, channels, or groups. Parse job posts, score them, and get
 
 ---
 
-## فارسی — شروع سریع
+## Quick Start
 
 ```bash
 git clone https://github.com/amirhoseinkoosha/analyzer-helper.git
 cd analyzer-helper
 npm install
-cp .env.example .env        # API_ID و API_HASH از my.telegram.org
-npm run init                # wizard — bot، کانال، skillها
+cp .env.example .env        # API_ID and API_HASH from my.telegram.org
+npm run init                # wizard — bot, channel, skills
 npm run login               # session string
 npm start
 ```
 
-### دستورات تلگرام (Saved Messages)
+### Telegram Commands (Saved Messages)
 
-| دستور | کار |
-|--------|-----|
-| `/approve 123` | قبول پروژه |
-| `/reject 123` | رد پروژه |
-| `/pending` | لیست pending |
-| `/stats` | آمار |
-| `/config` | نمایش تنظیمات |
+| Command | Action |
+|---------|--------|
+| `/approve 123` | Approve project |
+| `/reject 123` | Reject project |
+| `/pending` | List pending |
+| `/stats` | Statistics |
+| `/config` | Show settings |
 
-برای چند source: `/approve kaya:1515365`
+For multiple sources: `/approve kaya:1515365`
 
 ---
 
 ## Features
 
-- **Multi-source** — چند bot/channel همزمان
-- **Setup wizard** — سوال از کاربر (source، output، skills)
-- **Configurable scoring** — weights، budget، risk keywords
-- **High-score routing** — کانال جدا برای پروژه‌های خوب
+- **Multi-source** — Monitor multiple bots/channels simultaneously
+- **Setup wizard** — Asks user questions (source, output, skills)
+- **Configurable scoring** — weights, budget, risk keywords
+- **High-score routing** — Separate channel for high-score projects
 - **Export** — JSON / CSV
 
 ## Install
@@ -87,31 +87,31 @@ See `config.example.json` or run `npm run init`.
 
 ```
 analyzer-helper/
-├── cli.js                 # CLI entry
+├── cli.js                 # CLI entry point
 ├── config.example.json
 ├── src/
-│   ├── bot.js             # listener اصلی
-│   ├── init.js            # wizard setup
-│   ├── login.js           # لاگین تلگرام
-│   ├── config.js          # خواندن config
+│   ├── bot.js             # Main listener
+│   ├── init.js            # Setup wizard
+│   ├── login.js           # Telegram login
+│   ├── config.js          # Read config
 │   ├── state.js           # state.json
-│   ├── parser.js          # parse پیام
-│   ├── scorer.js          # امتیازدهی
-│   ├── format.js          # قالب گزارش
+│   ├── parser.js          # Parse messages
+│   ├── scorer.js          # Scoring
+│   ├── format.js          # Report format
 │   ├── commands.js        # /approve, /reject, ...
-│   ├── export.js          # export
-│   ├── telegram.js        # helper تلگرام
-│   └── utils.js           # توابع کمکی
+│   ├── export.js          # Export
+│   ├── telegram.js        # Telegram helpers
+│   └── utils.js           # Helper functions
 ```
 
 ## Publish to GitHub
 
-Repo هنوز ساخته نشده. این مراحل:
+Repo not created yet. Steps:
 
-1. برو به [github.com/new](https://github.com/new)
-2. اسم repo: `analyzer-helper`
-3. Public بذار، **بدون** README (خودمون داریم)
-4. توی ترمinal:
+1. Go to [github.com/new](https://github.com/new)
+2. Repo name: `analyzer-helper`
+3. Set to Public, **without** README (we have one)
+4. In terminal:
 
 ```bash
 git init
@@ -124,9 +124,9 @@ git push -u origin main
 
 ## Security
 
-- `.env` و `TG_STRING_SESSION` رو commit نکن
-- `state.json` داده خصوصی داره
-- از **user session** استفاده می‌کنه، نه Bot API token
+- Don't commit `.env` or `TG_STRING_SESSION`
+- `state.json` contains private data
+- Uses **user session**, not Bot API token
 
 ## License
 

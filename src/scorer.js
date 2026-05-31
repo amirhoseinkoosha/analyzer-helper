@@ -1,6 +1,6 @@
 import { clamp } from "./utils.js";
 
-// امتیازدهی پروژه بر اساس config — خروجی: score 0-100 + verdict + دلایل
+// Score project based on config — output: score 0-100 + verdict + reasons
 
 function addWeight(score, reasons, weight, reason) {
   if (!weight) return score;
@@ -18,14 +18,14 @@ export function scoreProject(parsed, config = {}) {
   let score = scoring.baseScore ?? 50;
   const reasons = [];
 
-  // پرداخت
+  // Payment
   if (parsed.verified === true) {
     score = addWeight(score, reasons, weights.paymentVerified ?? 15, "payment verified");
   } else if (parsed.verified === false) {
     score = addWeight(score, reasons, weights.paymentUnverified ?? -15, "payment unverified");
   }
 
-  // بودجه
+  // Budget
   if (parsed.budget?.min) {
     const b = parsed.budget.min;
     if (b >= (budget.goodMin ?? 300)) {
@@ -39,13 +39,13 @@ export function scoreProject(parsed, config = {}) {
     score = addWeight(score, reasons, weights.budgetUnknown ?? -5, "budget unknown");
   }
 
-  // تطابق skill
+  // Skill match
   const hasFit = (parsed.skills || []).some((s) => preferred.includes(s.toLowerCase()));
   if (hasFit) {
     score = addWeight(score, reasons, weights.techFit ?? 8, "tech fit");
   }
 
-  // کلمات پرریسک
+  // Risk keywords
   const text = (parsed.raw || "").toLowerCase();
   if (riskKeywords.some((w) => text.includes(w.toLowerCase()))) {
     score = addWeight(score, reasons, weights.riskKeywords ?? -30, "risk keywords");
@@ -53,7 +53,7 @@ export function scoreProject(parsed, config = {}) {
 
   score = clamp(score, 0, 100);
 
-  // verdict نهایی
+  // Final verdict
   let verdict = verdicts.midLabel || "maybe";
   if (score >= (verdicts.good ?? 70)) verdict = verdicts.goodLabel || "worth it";
   else if (score < (verdicts.bad ?? 40)) verdict = verdicts.badLabel || "skip";

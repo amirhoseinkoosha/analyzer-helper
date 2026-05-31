@@ -1,4 +1,4 @@
-// قالب گزارش تحلیل که به تلگرام فرستاده می‌شه
+// Analysis report format sent to Telegram
 
 export function formatAnalysis(parsed, scored, meta = {}, config = {}) {
   const name = config.name || "Analyzer helper";

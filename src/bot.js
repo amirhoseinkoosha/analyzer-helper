@@ -8,9 +8,9 @@ import { handleOwnerCommand } from "./commands.js";
 import { requireEnv, createClient, resolveEntity, sendTo } from "./telegram.js";
 import { cleanUsername } from "./utils.js";
 
-// هسته اصلی — گوش دادن به پیام‌ها، تحلیل و ارسال گزارش
+// Core — listen to messages, analyze, and send reports
 
-/** sync اولیه: از پیام‌های قدیمی اسپم نکنه */
+/** Initial sync: don't spam from old messages */
 async function syncSource(client, source, state) {
   const entity = await client.getEntity(cleanUsername(source.username));
   const chatId = String(entity.id);
@@ -25,7 +25,7 @@ async function syncSource(client, source, state) {
   return { ...source, entity, chatId };
 }
 
-/** پردازش یک پیام جدید از source */
+/** Process a new message from source */
 async function analyzeMessage({ client, msg, source, config, state, outputEntity, highScoreEntity }) {
   const chatId = String(msg.chatId);
   const text = msg.message || "";
@@ -83,7 +83,7 @@ export async function runBot() {
   const env = requireEnv();
   const client = createClient(env);
   await client.connect();
-  console.log("✅ متصل شد");
+  console.log("✅ Connected");
 
   const state = loadState();
   const sources = [];
@@ -108,7 +108,7 @@ export async function runBot() {
 
     const text = msg.message || "";
 
-    // دستورات owner (مثلاً /approve)
+    // Owner commands (e.g. /approve)
     if (text.startsWith("/")) {
       const isMine = msg.out || String(msg.senderId) === String(me.id);
       if (!isMine) return;
@@ -121,7 +121,7 @@ export async function runBot() {
       return;
     }
 
-    // پیام از source
+    // Message from source
     const source = sourceByChatId.get(String(msg.chatId));
     if (!source) return;
 
@@ -136,6 +136,6 @@ export async function runBot() {
     });
   }, new NewMessage({}));
 
-  console.log(`👂 در حال گوش دادن: ${sources.map((s) => `@${s.username}`).join(", ")}`);
-  console.log(`📤 خروجی → ${config.output.chat}`);
+  console.log(`👂 Listening to: ${sources.map((s) => `@${s.username}`).join(", ")}`);
+  console.log(`📤 Output → ${config.output.chat}`);
 }

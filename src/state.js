@@ -3,7 +3,7 @@ import path from "path";
 
 export const STATE_PATH = path.resolve("state.json");
 
-/** خواندن state از فایل — اگه نبود، خالی برمی‌گردونه */
+/** Read state from file — returns empty object if missing */
 export function loadState() {
   try {
     const raw = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
@@ -43,7 +43,7 @@ export function setProjectStatus(state, sourceId, msgId, status) {
   return project;
 }
 
-/** آمار کلی پروژه‌ها */
+/** Overall project statistics */
 export function getStats(state) {
   const projects = state.projects || [];
   const byStatus = { pending: 0, approved: 0, rejected: 0 };
@@ -65,7 +65,7 @@ export function getStats(state) {
   };
 }
 
-/** متن آماده برای /stats و CLI */
+/** Formatted text for /stats and CLI */
 export function formatStats(state) {
   const stats = getStats(state);
   return [

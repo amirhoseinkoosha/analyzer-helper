@@ -1,6 +1,6 @@
-// توابع کمکی مشترک بین ماژول‌ها
+// Common helper functions shared across modules
 
-/** تبدیل متن به id کوتاه و URL-safe */
+/** Convert text to short, URL-safe ID */
 export function slugify(text) {
   return text
     .toLowerCase()
@@ -9,7 +9,7 @@ export function slugify(text) {
     .slice(0, 32);
 }
 
-/** رشته جدا شده با کاما → آرایه تمیز */
+/** Comma-separated string → clean array */
 export function parseList(value, fallback = []) {
   const items = String(value || "")
     .split(",")
@@ -23,7 +23,7 @@ export function cleanUsername(username) {
   return String(username || "").replace(/^@/, "");
 }
 
-/** پارس دستور تلگرامی مثل /approve 123 */
+/** Parse Telegram command like /approve 123 */
 export function parseCommand(text) {
   const trimmed = (text || "").trim();
   if (!trimmed.startsWith("/")) return null;
@@ -32,7 +32,7 @@ export function parseCommand(text) {
   return { cmd: cmd.toLowerCase(), args };
 }
 
-/** msgId یا sourceId:msgId → آبجکت مرجع پروژه */
+/** msgId or sourceId:msgId → project reference object */
 export function parseProjectRef(arg, defaultSourceId) {
   if (!arg) return null;
 
@@ -44,14 +44,14 @@ export function parseProjectRef(arg, defaultSourceId) {
   return { sourceId: defaultSourceId, msgId: Number(arg) };
 }
 
-/** escape برای خروجی CSV */
+/** Escape for CSV output */
 export function escapeCsv(value) {
   const str = value == null ? "" : String(value);
   if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
   return str;
 }
 
-/** محدود کردن عدده بین min و max */
+/** Clamp number between min and max */
 export function clamp(n, min, max) {
   return Math.max(min, Math.min(max, n));
 }

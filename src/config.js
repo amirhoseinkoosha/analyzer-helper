@@ -3,7 +3,7 @@ import path from "path";
 
 export const CONFIG_PATH = path.resolve("config.json");
 
-/** تنظیمات پیش‌فرض — اگر توی config.json چیزی نباشه از این پر می‌شه */
+/** Default config — used if config.json is missing */
 export const DEFAULT_CONFIG = {
   name: "Analyzer helper",
   sources: [
@@ -51,7 +51,7 @@ export const DEFAULT_CONFIG = {
   riskKeywords: ["roblox", "adult", "dating scam", "crypto"],
 };
 
-/** merge ساده — فقط یک سطح تو در تو */
+/** Simple merge — only one nested level */
 function mergeConfig(base, override) {
   const out = { ...base, ...override };
 
@@ -80,7 +80,7 @@ export function configExists() {
 
 export function loadConfig() {
   if (!configExists()) {
-    throw new Error("config.json نیست — npm run init بزن");
+    throw new Error("config.json missing — run npm run init");
   }
 
   const raw = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
@@ -94,11 +94,11 @@ export function saveConfig(config) {
 export function validateConfig(config) {
   const errors = [];
 
-  if (!config.sources?.length) errors.push("حداقل یک source لازمه");
+  if (!config.sources?.length) errors.push("At least one source is required");
 
   for (const source of config.sources || []) {
     if (!source.username?.trim()) {
-      errors.push(`source «${source.id || "?"}» username نداره`);
+      errors.push(`source "${source.id || "?"}" missing username`);
     }
   }
 
@@ -109,7 +109,7 @@ export function validateConfig(config) {
   return errors;
 }
 
-/** خلاصه config برای نمایش در /config و CLI */
+/** Config summary for /config and CLI display */
 export function formatConfigSummary(config) {
   const enabled = (config.sources || []).filter((s) => s.enabled !== false);
 

@@ -2,14 +2,14 @@ import "dotenv/config";
 import input from "input";
 import { requireEnv, createClient } from "./telegram.js";
 
-// لاگین تلگرام و گرفتن session string
+// Telegram login and get session string
 
 export async function runLogin() {
   const apiId = Number(process.env.TG_API_ID);
   const apiHash = process.env.TG_API_HASH;
 
   if (!apiId || !apiHash) {
-    throw new Error("TG_API_ID و TG_API_HASH توی .env نیست");
+    throw new Error("TG_API_ID and TG_API_HASH missing in .env");
   }
 
   const client = createClient({
@@ -19,14 +19,14 @@ export async function runLogin() {
   });
 
   await client.start({
-    phoneNumber: async () => input.text("شماره (+98...): "),
-    password: async () => input.text("رمز 2FA (اگه داری): "),
-    phoneCode: async () => input.text("کد: "),
+    phoneNumber: async () => input.text("Phone number (+98...): "),
+    password: async () => input.text("2FA password (if any): "),
+    phoneCode: async () => input.text("Code: "),
     onError: (err) => console.log(err),
   });
 
-  console.log("\n✅ لاگین موفق");
-  console.log("\n👉 این رو توی .env بذار (TG_STRING_SESSION):\n");
+  console.log("\n✅ Login successful");
+  console.log("\n👉 Put this in .env (TG_STRING_SESSION):\n");
   console.log(client.session.save());
   console.log("");
 

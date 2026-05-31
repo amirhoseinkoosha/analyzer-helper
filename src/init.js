@@ -9,17 +9,17 @@ import {
 } from "./config.js";
 import { parseList, slugify, cleanUsername } from "./utils.js";
 
-// ویزارد setup اولیه — سوالات از کاربر و ساخت config.json
+// Initial setup wizard — asks user questions and creates config.json
 
 export async function runInit({ force = false } = {}) {
-  console.log("\n🛠️  Analyzer helper — راه‌اندازی اولیه\n");
+  console.log("\n🛠️  Analyzer helper — Initial setup\n");
 
   if (configExists() && !force) {
-    const overwrite = await input.confirm("config.json وجود داره. بازنویسی بشه?", {
+    const overwrite = await input.confirm("config.json exists. Overwrite?", {
       default: false,
     });
     if (!overwrite) {
-      console.log("لغو شد.");
+      console.log("Cancelled.");
       return;
     }
   }
@@ -28,11 +28,11 @@ export async function runInit({ force = false } = {}) {
     (await input.text("نام پروژه", { default: "Analyzer helper" })) ||
     "Analyzer helper";
 
-  console.log("\n📡 منابع — bot/channel/group برای مانیتور");
+  console.log("\n📡 Sources — bot/channel/group to monitor");
   console.log("   مثال: kaya_bot, @channel, jobs_group\n");
 
   const usernames = parseList(
-    await input.text("یوزرنیم‌ها (با کاما جدا کن)", { default: "kaya_something_bot" }),
+      await input.text("Usernames (comma-separated)", { default: "kaya_something_bot" }),
     ["kaya_something_bot"],
   );
 
@@ -40,7 +40,7 @@ export async function runInit({ force = false } = {}) {
   for (let i = 0; i < usernames.length; i++) {
     const username = cleanUsername(usernames[i]);
     const defaultLabel = username.replace(/_/g, " ");
-    const label = await input.text(`برچسب @${username}`, { default: defaultLabel });
+    const label = await input.text(`Label for @${username}`, { default: defaultLabel });
 
     sources.push({
       id: slugify(label) || `source-${i + 1}`,
@@ -50,36 +50,36 @@ export async function runInit({ force = false } = {}) {
     });
   }
 
-  console.log("\n📤 خروجی — گزارش‌ها کجا برن\n");
-  const outputChat = await input.text("چت خروجی (me = Saved Messages)", { default: "me" });
+  console.log("\n📤 Output — where reports go\n");
+  const outputChat = await input.text("Output chat (me = Saved Messages)", { default: "me" });
 
   let highScoreChannel = null;
   let minScoreForHighChannel = 70;
 
   if (
-    await input.confirm("پروژه‌های high-score جداگانه به کانال دیگه برن?", {
+    await input.confirm("Send high-score projects to a separate channel?", {
       default: false,
     })
   ) {
-    highScoreChannel = await input.text("کانال high-score (@username)");
+    highScoreChannel = await input.text("High-score channel (@username)");
     minScoreForHighChannel = Number(
-      await input.text("حداقل score برای کانال high-score", { default: "70" }),
+        await input.text("Minimum score for high-score channel", { default: "70" }),
     ) || 70;
   }
 
   const minScoreToNotify =
-    Number(await input.text("حداقل score برای نوتیف (0 = همه)", { default: "0" })) || 0;
+    Number(await input.text("Minimum score to notify (0 = all)", { default: "0" })) || 0;
 
   console.log("\n🎯 Skills\n");
   const preferredSkills = parseList(
-    await input.text("skillهای مورد علاقه", {
+    await input.text("Preferred skills", {
       default: DEFAULT_CONFIG.skills.preferred.join(", "),
     }),
     DEFAULT_CONFIG.skills.preferred,
   );
 
   const detectSkills = parseList(
-    await input.text("skillهای detect در متن", {
+    await input.text("Skills to detect in text", {
       default: DEFAULT_CONFIG.skills.detect.join(", "),
     }),
     DEFAULT_CONFIG.skills.detect,
@@ -101,7 +101,7 @@ export async function runInit({ force = false } = {}) {
 
   const errors = validateConfig(config);
   if (errors.length) {
-    console.error("\n❌ خطا در config:");
+    console.error("\n❌ Config errors:");
     errors.forEach((e) => console.error(`  - ${e}`));
     process.exit(1);
   }
@@ -109,7 +109,7 @@ export async function runInit({ force = false } = {}) {
   saveConfig(config);
   console.log(`\n✅ ذخیره شد: ${CONFIG_PATH}\n`);
   console.log(formatConfigSummary(config));
-  console.log("\nمراحل بعد:");
+  console.log("\nNext steps:");
   console.log("  1. .env.example → .env و پر کردن API تلگرام");
   console.log("  2. npm run login");
   console.log("  3. npm start\n");

@@ -1,7 +1,7 @@
 {
   "name": "analyzer-helper",
   "version": "1.0.0",
-  "description": "Analyzer helper — مانیتور bot/channel تلگرام، parse و score پروژه‌ها",
+  "description": "Analyzer helper — monitor Telegram bots/channels, parse and score projects",
   "type": "module",
   "main": "cli.js",
   "bin": {

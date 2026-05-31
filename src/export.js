@@ -3,7 +3,7 @@ import path from "path";
 import { loadState, formatStats } from "./state.js";
 import { escapeCsv } from "./utils.js";
 
-// export پروژه‌ها به JSON یا CSV
+// Export projects to JSON or CSV
 
 function toCsvRow(project) {
   return {
@@ -27,7 +27,7 @@ export function exportProjects({ format = "json", outPath } = {}) {
   const { projects } = loadState();
 
   if (!projects.length) {
-    console.log("هنوز پروژه‌ای برای export نیست.");
+    console.log("No projects to export yet.");
     return null;
   }
 
@@ -47,7 +47,7 @@ export function exportProjects({ format = "json", outPath } = {}) {
     fs.writeFileSync(target, JSON.stringify(projects, null, 2), "utf8");
   }
 
-  console.log(`✅ ${projects.length} پروژه export شد → ${target}`);
+  console.log(`✅ ${projects.length} projects exported → ${target}`);
   return target;
 }
 
